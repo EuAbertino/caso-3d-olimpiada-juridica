@@ -2,6 +2,7 @@
 // Convenciones: el personaje mira hacia +z local (yaw = 0). L = izquierda del personaje (+x local), R = derecha (-x local).
 // Ángulos de miembros "positivo = hacia delante" (hipX, shX), flexión positiva (kneeX, elX), abducción positiva = hacia fuera.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundY } from './world.js';
 
 export const POSE0 = {
@@ -55,29 +56,32 @@ export class Track {
 }
 
 const SKIN = ['#f0c8a4', '#e0ac85', '#c98f66', '#8d5a3b'];
-const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.78, metalness: 0.02, ...o });
-const capsule = (r, len, m, parent, x = 0, y = 0, z = 0) => {
-  const g = new THREE.CapsuleGeometry(r, len, 5, 10);
-  const mesh = new THREE.Mesh(g, m); mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
-};
+// Piezas rígidas: se construyen como geometrías con color por vértice y se funden en UNA malla por articulación
+// (≈11 mallas por persona en lugar de ≈21: menos llamadas de dibujo, que es lo que más pesa en GPUs integradas).
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
+function piece(geo, color, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0) {
+  const g = geo.clone(); _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, 0, 0)), _s.set(sx, sy, sz)); g.applyMatrix4(_m);
+  const c = new THREE.Color(color), n = g.attributes.position.count, arr = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); return g;
+}
+const cap = (r, len) => new THREE.CapsuleGeometry(r, len, 4, 10);
+const sph = (r, w = 14, h = 10, ...rest) => new THREE.SphereGeometry(r, w, h, ...rest);
+function solid(list, mat, parent, shadow = true) {
+  const mesh = new THREE.Mesh(mergeGeometries(list, false), mat); mesh.castShadow = shadow; mesh.receiveShadow = true; parent.add(mesh); return mesh;
+}
 
 export class Actor {
-  /**
-   * style: { name, side, h, w, skin, hair, hairStyle, top, sleeve, bottom, shoes, dress, apron, vest, ghost }
-   */
+  /** style: { name, side, h, w, skin, hair, hairStyle, top, sleeve, bottom, shoes, dress, apron, vest, ghost } */
   constructor(id, style) {
     this.id = id; this.style = style; this.root = new THREE.Group(); this.root.name = id;
     const s = (style.h || 1.78) / 1.82; this.scale = s;
     const wS = style.w || 1;
-    const skin = mat(SKIN[style.skin ?? 0]);
-    const top = mat(style.top || '#555'); const sleeve = style.sleeve === 'long' ? top : skin;
-    const bottom = mat(style.bottom || '#222'); const shoes = mat(style.shoes || '#111', { roughness: 0.5 });
-    const hair = mat(style.hair || '#222', { roughness: 0.9 });
-    this.mats = [skin, top, bottom, shoes, hair];
-    if (style.ghost) {
-      for (const m of this.mats) { m.color.set('#8fb4ff'); m.transparent = true; m.opacity = 0.28; m.depthWrite = false; m.emissive = new THREE.Color('#3a5cff'); m.emissiveIntensity = 0.35; }
-    }
-    // marcador en el suelo (color por bando)
+    const skin = SKIN[style.skin ?? 0], top = style.top || '#555', sleeve = style.sleeve === 'long' ? top : skin;
+    const bottom = style.bottom || '#222', shoes = style.shoes || '#111', hair = style.hair || '#222';
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    this.mats = [mat];
+    if (style.ghost) { mat.transparent = true; mat.opacity = 0.28; mat.depthWrite = false; mat.emissive = new THREE.Color('#3a5cff'); mat.emissiveIntensity = 0.5; }
     const ringColor = { def: '#43b8ff', acus: '#ff5c6c', test: '#ffc857', hipo: '#9aa7c9' }[style.side] || '#fff';
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 40), new THREE.MeshBasicMaterial({ color: ringColor, transparent: true, opacity: style.ghost ? 0.35 : 0.8, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.025; this.ring = ring; this.root.add(ring);
@@ -85,49 +89,46 @@ export class Actor {
     const fall = new THREE.Group(); this.fall = fall; this.root.add(fall); fall.scale.setScalar(s);
     this.hipsY = 0.93;
     const hips = new THREE.Group(); hips.position.y = this.hipsY; fall.add(hips); this.hips = hips;
-    // pelvis + tronco
-    capsule(0.14 * wS, 0.08, bottom, hips, 0, 0.0, 0).scale.set(1.25, 0.8, 0.85);
+    // pelvis (+ falda)
+    const pel = [piece(cap(0.14 * wS, 0.08), bottom, 0, 0, 0, 1.25, 0.8, 0.85)];
+    if (style.dress) pel.push(piece(new THREE.CylinderGeometry(0.16, 0.26, 0.42, 14), top, 0, -0.14, 0));
+    solid(pel, mat, hips);
+    // tronco (+ cuello, delantal)
     const chest = new THREE.Group(); hips.add(chest); this.chest = chest;
-    const torso = capsule(0.15, 0.3, top, chest, 0, 0.33, 0); torso.scale.set(1.3 * wS, 1, 0.85);
+    const tor = [piece(cap(0.15, 0.3), top, 0, 0.33, 0, 1.3 * wS, 1, 0.85), piece(new THREE.CylinderGeometry(0.045, 0.05, 0.1, 8), skin, 0, 0.66, 0)];
+    if (style.apron) tor.push(piece(new THREE.BoxGeometry(0.34, 0.5, 0.02), style.apron, 0, 0.2, 0.135));
+    solid(tor, mat, chest);
     if (style.vest) { const v = new THREE.Mesh(new THREE.BoxGeometry(0.42 * wS, 0.07, 0.3), new THREE.MeshBasicMaterial({ color: new THREE.Color(style.vest).multiplyScalar(1.4), toneMapped: false })); v.position.set(0, 0.42, 0.005); chest.add(v); }
-    if (style.apron) { const a = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.5, 0.02), mat(style.apron)); a.position.set(0, 0.2, 0.135); a.castShadow = true; chest.add(a); }
-    if (style.dress) { const sk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 0.42, 16), top); sk.position.y = -0.14; sk.castShadow = true; hips.add(sk); }
-    // cuello y cabeza
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.1, 10), skin); neck.position.y = 0.66; chest.add(neck);
+    // cabeza (cráneo, ojos, nariz y pelo en una sola malla)
     const head = new THREE.Group(); head.position.y = 0.78; chest.add(head); this.head = head;
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.118, 22, 18), skin); skull.scale.set(0.92, 1.1, 1); skull.castShadow = true; head.add(skull);
-    const eyeM = new THREE.MeshBasicMaterial({ color: '#10131a' });
-    for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), eyeM); e.position.set(sx * 0.04, 0.015, 0.108); head.add(e); }
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), skin); nose.position.set(0, -0.012, 0.118); head.add(nose);
+    const hd = [piece(sph(0.118, 18, 14), skin, 0, 0, 0, 0.92, 1.1, 1), piece(sph(0.014, 6, 6), '#10131a', -0.04, 0.015, 0.108), piece(sph(0.014, 6, 6), '#10131a', 0.04, 0.015, 0.108), piece(sph(0.016, 6, 6), skin, 0, -0.012, 0.118)];
     const hs = style.hairStyle || 'short';
     if (hs !== 'bald') {
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.126, 20, 14, 0, Math.PI * 2, 0, Math.PI * (hs === 'buzz' ? 0.46 : 0.58)), hair);
-      cap.scale.set(0.95, 1.12, 1.05); cap.position.set(0, 0.012, -0.012); cap.rotation.x = -0.18; cap.castShadow = true; head.add(cap);
-      if (hs === 'long') capsule(0.075, 0.2, hair, head, 0, -0.1, -0.075).scale.set(1.35, 1, 0.8);
-      if (hs === 'pony') { const p = capsule(0.04, 0.14, hair, head, 0, -0.06, -0.15); p.rotation.x = -0.4; }
+      hd.push(piece(sph(0.126, 16, 12, 0, Math.PI * 2, 0, Math.PI * (hs === 'buzz' ? 0.46 : 0.58)), hair, 0, 0.012, -0.012, 0.95, 1.12, 1.05, -0.18));
+      if (hs === 'long') hd.push(piece(cap(0.075, 0.2), hair, 0, -0.1, -0.075, 1.35, 1, 0.8));
+      if (hs === 'pony') hd.push(piece(cap(0.04, 0.14), hair, 0, -0.06, -0.15, 1, 1, 1, -0.4));
     }
-    // piernas
+    solid(hd, mat, head);
+    // piernas: muslo | pantorrilla + pie
     this.legs = {};
+    const legC = style.dress ? skin : bottom;
     for (const [key, sx] of [['L', 1], ['R', -1]]) {
       const hip = new THREE.Group(); hip.position.set(sx * 0.095 * wS, -0.02, 0); hips.add(hip);
-      capsule(0.07, 0.3, style.dress ? skin : bottom, hip, 0, -0.22, 0);
+      solid([piece(cap(0.07, 0.3), legC, 0, -0.22, 0)], mat, hip);
       const knee = new THREE.Group(); knee.position.y = -0.44; hip.add(knee);
-      capsule(0.055, 0.3, style.dress ? skin : bottom, knee, 0, -0.22, 0);
-      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.07, 0.25), shoes); foot.position.set(0, -0.455, 0.055); foot.castShadow = true; knee.add(foot);
+      solid([piece(cap(0.055, 0.3), legC, 0, -0.22, 0), piece(new THREE.BoxGeometry(0.095, 0.07, 0.25), shoes, 0, -0.455, 0.055)], mat, knee);
       this.legs[key] = { hip, knee };
     }
-    // brazos
+    // brazos: brazo | antebrazo + mano
     this.arms = {};
     for (const [key, sx] of [['L', 1], ['R', -1]]) {
       const sh = new THREE.Group(); sh.position.set(sx * 0.235 * wS, 0.57, 0); chest.add(sh);
-      capsule(0.047, 0.22, style.sleeve === 'long' ? top : top, sh, 0, -0.16, 0);
+      solid([piece(cap(0.047, 0.22), top, 0, -0.16, 0)], mat, sh);
       const el = new THREE.Group(); el.position.y = -0.31; sh.add(el);
-      capsule(0.04, 0.2, sleeve, el, 0, -0.14, 0);
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 10), skin); hand.position.y = -0.31; hand.castShadow = true; el.add(hand);
-      this.arms[key] = { sh, el, hand };
+      solid([piece(cap(0.04, 0.2), sleeve, 0, -0.14, 0), piece(sph(0.05, 8, 8), skin, 0, -0.31, 0)], mat, el, false);
+      this.arms[key] = { sh, el };
     }
     this.hy = 0; this.hp = 0;
-    this.visibleSet = true;
   }
 
   setOpacity(o) { for (const m of this.mats) { m.transparent = o < 1; m.opacity = o; } }

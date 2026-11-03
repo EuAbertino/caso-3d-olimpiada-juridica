@@ -11,6 +11,12 @@ const mmss = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Mat
 const POV_OK = ['alejandro', 'daniel', 'claudia', 'pablo', 'lucia', 'miguel'];
 
 export function initUI(app) {
+  // ───────────── modo móvil: solo línea de tiempo + botones laterales ─────────────
+  const mq = matchMedia('(max-width: 820px), (max-height: 520px) and (pointer: coarse)');
+  const applyM = () => { document.body.classList.toggle('m', mq.matches); if (mq.matches) { $('#drawer').classList.remove('open'); document.body.classList.remove('drawer-open'); } app.dirty = true; };
+  mq.addEventListener('change', applyM); applyM();
+  if (mq.matches && app.layers.pins) app.layer('pins', false);
+  const isM = () => document.body.classList.contains('m');
   // ───────────── cabecera ─────────────
   $('#brand-title').textContent = META.titulo;
   $('#brand-sub').textContent = META.evento;
@@ -119,7 +125,7 @@ export function initUI(app) {
   $('#drawer-close').addEventListener('click', () => { drawer.classList.remove('open'); document.body.classList.remove('drawer-open'); });
   let saved = null; try { saved = localStorage.getItem('tab'); } catch {}
   openTab(saved && panes[saved] ? saved : 'caso');
-  if (matchMedia('(max-width: 1180px)').matches) { drawer.classList.remove('open'); document.body.classList.remove('drawer-open'); }
+  if (matchMedia('(max-width: 1180px)').matches || isM()) { drawer.classList.remove('open'); document.body.classList.remove('drawer-open'); }
 
   // delegación en el drawer
   body.addEventListener('click', (e) => {
@@ -130,7 +136,7 @@ export function initUI(app) {
     const head = t.closest('.pcard > header'); if (head) { head.parentElement.classList.toggle('open'); return; }
     const tool = t.closest('[data-tool]'); if (tool) toolAction(tool.dataset.tool, tool);
   });
-  function closeOnMobile() { if (matchMedia('(max-width: 820px)').matches) { drawer.classList.remove('open'); document.body.classList.remove('drawer-open'); } }
+  function closeOnMobile() { if (isM()) { drawer.classList.remove('open'); document.body.classList.remove('drawer-open'); } }
   body.addEventListener('toggle', (e) => { const d = e.target; if (d.matches && d.matches('details.deb') && d.open && d.dataset.cam) { app.goPreset(d.dataset.cam); } }, true);
   function toolAction(tool, el) {
     if (tool === 'cctv') { app.mode === 'cctv' ? app.goPreset('general') : app.cctv(); return; }
@@ -166,6 +172,10 @@ export function initUI(app) {
     ['light', 'Mapa de luz estimado'], ['claro', 'Modo claro (didáctico)'], ['bloom', 'Brillos / neón'], ['slowmo', 'Cámara lenta en el golpe'],
   ];
   $('#layers').innerHTML = LAYERS.map(([k, n]) => `<label><input type="checkbox" data-layer="${k}" ${(k === 'slowmo' ? app.slowmo : app.layers[k]) ? 'checked' : ''}><span>${n}</span></label>`).join('');
+  $('#layers').insertAdjacentHTML('afterend', `<div class="qrow"><span>Calidad gráfica</span><select id="quality"><option value="auto">Automática</option><option value="3">Máxima</option><option value="2">Alta</option><option value="1">Media</option><option value="0">Baja (móvil lento)</option></select></div><p class="qnote" id="qnote"></p>`);
+  const qsel = $('#quality'), qnote = $('#qnote');
+  const syncQ = () => { qsel.value = app.quality.auto ? 'auto' : String(app.quality.level); qnote.textContent = `Ahora: ${app.QCFG[app.quality.level].name}${app.quality.auto ? ' · se ajusta sola si va lento' : ''}`; };
+  qsel.addEventListener('change', () => app.setQuality(qsel.value)); app.addEventListener('quality', syncQ); syncQ();
   $('#layers').addEventListener('change', (e) => { const k = e.target.dataset.layer; if (!k) return; if (k === 'slowmo') app.slowmo = e.target.checked; else app.layer(k, e.target.checked); syncTools(); });
   const syncLayers = () => { $$('#layers input').forEach((i) => { const k = i.dataset.layer; i.checked = k === 'slowmo' ? app.slowmo : app.layers[k]; }); syncTools(); };
   function syncTools() { $$('[data-tool]').forEach((b) => { const k = b.dataset.tool; b.classList.toggle('on', k === 'ruler' ? app.ruler : k === 'cctv' ? app.mode === 'cctv' : !!app.layers[k]); }); }
@@ -177,6 +187,20 @@ export function initUI(app) {
   $('#btn-ruler').addEventListener('click', () => { const m = $('#ruler-msg'); m.textContent = app.ruler ? 'Regla: toca dos puntos del suelo' : ''; m.classList.toggle('on', app.ruler); });
   $('#btn-help').addEventListener('click', () => $('#help').classList.add('open'));
   $('#help').addEventListener('click', (e) => { if (e.target.id === 'help' || e.target.closest('.x')) $('#help').classList.remove('open'); });
+
+  // ───────────── botones laterales (móvil) ─────────────
+  const closeFloating = (except) => { if (except !== 'views') document.body.classList.remove('views-open'); if (except !== 'layers') $('#layers-pop').classList.remove('open'); if (except !== 'pop') $('#pop').classList.remove('open'); $('#e-views').classList.toggle('on', document.body.classList.contains('views-open')); };
+  $('#e-views').addEventListener('click', () => { const o = !document.body.classList.contains('views-open'); closeFloating('views'); document.body.classList.toggle('views-open', o); $('#e-views').classList.toggle('on', o); });
+  $('#e-ver').addEventListener('click', () => { const o = document.body.classList.toggle('row2-open'); $('#e-ver').classList.toggle('on', o); });
+  $('#e-case').addEventListener('click', () => { closeFloating(); const o = drawer.classList.toggle('open'); document.body.classList.toggle('drawer-open', o); $('#e-case').classList.toggle('on', o); });
+  $('#e-cap').addEventListener('click', () => { const o = document.body.classList.toggle('cap-open'); $('#e-cap').classList.toggle('on', o); });
+  $('#e-layers').addEventListener('click', (e) => { e.stopPropagation(); closeFloating('layers'); const o = $('#layers-pop').classList.toggle('open'); $('#e-layers').classList.toggle('on', o); });
+  $('#e-ruler').addEventListener('click', () => { $('#btn-ruler').click(); $('#e-ruler').classList.toggle('on', app.ruler); });
+  $('#e-help').addEventListener('click', () => $('#help').classList.add('open'));
+  document.addEventListener('click', (e) => { if (!e.target.closest('#layers-pop') && !e.target.closest('#e-layers')) $('#e-layers').classList.remove('on'); });
+  $('#views').addEventListener('click', () => { if (isM()) { document.body.classList.remove('views-open'); $('#e-views').classList.remove('on'); } });
+  $('#drawer-close').addEventListener('click', () => $('#e-case').classList.remove('on'));
+  app.addEventListener('hotspot', () => { if (isM()) { document.body.classList.remove('views-open'); $('#layers-pop').classList.remove('open'); } });
 
   // ───────────── línea de tiempo ─────────────
   const track = $('#track'), scrub = $('#scrub'), play = $('#play');
@@ -193,11 +217,11 @@ export function initUI(app) {
   play.addEventListener('click', () => (app.playing ? app.pause() : app.play()));
   $('#restart').addEventListener('click', () => { app.seek(0); app.play(); });
   app.addEventListener('play', () => { play.textContent = app.playing ? '❚❚' : '▶'; play.setAttribute('aria-label', app.playing ? 'Pausar' : 'Reproducir'); });
-  const clock = $('#clock'), ph = $('#playhead'), tc = $('#tc');
+  const clockNow = $('#clock b'), clockTot = $('#clock .tot'), ph = $('#playhead'), tc = $('#tc');
   let lastSec = -1;
   app.addEventListener('tick', (e) => {
     const t = e.detail.t; ph.style.left = `${(t / app.T_END) * 100}%`; if (!scrubbing) scrub.value = t;
-    const s = Math.floor(t); if (s !== lastSec) { lastSec = s; clock.textContent = `${mmss(t)} / ${mmss(app.T_END)}`; tc.textContent = `T+${mmss(t)}`; }
+    const s = Math.floor(t); if (s !== lastSec) { lastSec = s; clockNow.textContent = mmss(t); clockTot.textContent = ` / ${mmss(app.T_END)}`; tc.textContent = `T+${mmss(t)}`; }
   });
   $('#versions').innerHTML = Object.values(app.VERSIONS).map((v) => `<button data-v="${v.id}" title="${esc(v.desc)}">${v.corto}</button>`).join('');
   $('#versions').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; app.setVersion(b.dataset.v); if (app.t < 14.5 || app.t > 20.5) app.seek(14.5); app.play(); });
@@ -229,7 +253,8 @@ export function initUI(app) {
     if (app.mode === 'pov' && v[app.povId]) {
       $('#hud-vis').innerHTML = `A Alejandro ${chipHTML(v[app.povId].alejandro)} &nbsp; A Daniel ${chipHTML(v[app.povId].daniel)}`;
     } else if (app.mode === 'pov') { $('#hud-vis').innerHTML = ''; }
-    if (v.camara) {
+    if (v.camara && app.mode === 'cctv' && cache.cam !== v.camara.alejandro + v.camara.daniel) {
+      cache.cam = v.camara.alejandro + v.camara.daniel;
       $('#cctv-verdict').innerHTML = `<b>Qué registra la cámara ahora</b><br>Alejandro: ${chipHTML(v.camara.alejandro)}<br>Daniel: ${chipHTML(v.camara.daniel)}`;
     }
   });

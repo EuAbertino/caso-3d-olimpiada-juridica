@@ -23,7 +23,6 @@
     <div class="cam">CAM 01 · SALA ECLIPSE · <span>reconstrucción</span></div>
     <div class="tc" id="tc">T+00:00</div>
     <div class="verdict" id="cctv-verdict"></div>
-    <div class="vig"></div>
   </div>
 
   <div id="labels"></div>
@@ -50,6 +49,18 @@
     <div id="drawer-body"></div>
   </aside>
 
+  <div id="edge-l" class="edge" aria-label="Controles">
+    <button id="e-views" aria-label="Vistas de cámara" title="Vistas">🎥</button>
+    <button id="e-ver" aria-label="Versión y velocidad" title="Versión y velocidad">⏱</button>
+  </div>
+  <div id="edge-r" class="edge" aria-label="Paneles">
+    <button id="e-case" aria-label="Panel del caso" title="Caso">☰</button>
+    <button id="e-cap" aria-label="Narración" title="Narración">💬</button>
+    <button id="e-layers" aria-label="Capas y ajustes" title="Capas">◧</button>
+    <button id="e-ruler" aria-label="Regla" title="Regla">📏</button>
+    <button id="e-help" aria-label="Ayuda" title="Ayuda">?</button>
+  </div>
+
   <div id="hud"></div>
   <div id="joy"><i></i></div>
 
@@ -67,7 +78,7 @@
           <div id="playhead"></div>
           <input id="scrub" type="range" min="0" max="38" step="0.01" value="0" aria-label="Línea de tiempo">
         </div>
-        <span id="clock">00:00 / 00:38</span>
+        <span id="clock"><b>00:00</b><span class="tot"> / 00:38</span></span>
       </div>
       <div class="row2">
         <div class="vers"><span class="lab">Versión del hecho controvertido</span><div id="versions" class="segctl"></div></div>

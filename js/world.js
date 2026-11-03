@@ -111,7 +111,9 @@ function awningTex() {
 }
 
 // ───────────── helpers de mallas ─────────────
-const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.05, ...o });
+const std = (color, o = {}) => (o.metalness > 0.3
+  ? new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.05, ...o })
+  : new THREE.MeshLambertMaterial({ color, ...(o.side ? { side: o.side } : {}) }));
 const glow = (color, k = 2.5) => { const m = new THREE.MeshBasicMaterial({ color, toneMapped: false }); m.color.multiplyScalar(k); return m; };
 function box(w, h, d, mat, x, y, z, { cast = true, receive = true } = {}) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -177,20 +179,20 @@ export function buildWorld(scene) {
   // — luces generales
   const hemi = new THREE.HemisphereLight('#6d86d6', '#1a1424', 0.55);
   const moon = new THREE.DirectionalLight('#8fa8ff', 0.55);
-  moon.position.set(-14, 22, 16); moon.castShadow = true;
+  moon.position.set(-9, 22, 17); moon.castShadow = true; moon.target.position.set(3, 0, -1); add(moon.target);
   moon.shadow.mapSize.set(2048, 2048);
-  Object.assign(moon.shadow.camera, { left: -22, right: 22, top: 16, bottom: -16, near: 1, far: 70 });
+  Object.assign(moon.shadow.camera, { left: -19, right: 19, top: 13, bottom: -13, near: 1, far: 60 });
   moon.shadow.bias = -0.0003; moon.shadow.normalBias = 0.03;
   add(hemi); add(moon);
   W.hemi = hemi; W.moon = moon;
 
   // — suelo: calzada + acera + bordillo
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(160, 13), new THREE.MeshStandardMaterial({ map: asphaltTex(), roughness: 0.92 }));
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(160, 13), new THREE.MeshLambertMaterial({ map: asphaltTex() }));
   road.rotation.x = -Math.PI / 2; road.position.set(0, 0, 6.5); road.receiveShadow = true; add(road);
   const farGround = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), std('#0c0e14'));
   farGround.rotation.x = -Math.PI / 2; farGround.position.y = -0.02; add(farGround);
 
-  const pav = new THREE.MeshStandardMaterial({ map: pavingTex(), roughness: 0.8 });
+  const pav = new THREE.MeshLambertMaterial({ map: pavingTex() });
   const walk = box(160, G.walkH, 5, pav, 0, G.walkH / 2, -2.5); add(walk);
   const curb = box(160, G.walkH, 0.22, std('#9a968c', { roughness: 0.7 }), 0, G.walkH / 2, -0.11); add(curb);
   W.curb = curb;
@@ -202,11 +204,11 @@ export function buildWorld(scene) {
 
   // — edificios continuos de la acera del local
   const winA = windowsTex(false, 3), winE = windowsTex(true, 3);
-  const bMat = (rx = 3) => new THREE.MeshStandardMaterial({ map: winA.clone(), emissiveMap: winE.clone(), emissive: '#ffffff', emissiveIntensity: 0.85, roughness: 0.9 });
+  const bMat = (rx = 3) => new THREE.MeshLambertMaterial({ map: winA.clone(), emissiveMap: winE.clone(), emissive: '#ffffff', emissiveIntensity: 0.85 });
   // bloque izquierdo
   const left = box(40, 11, 10, bMat(), -34, 5.5 + 0.15, -10); left.material.map.repeat.set(10, 2); left.material.emissiveMap.repeat.set(10, 2); add(left);
   // sala (fachada) en tres piezas + dintel
-  const clubMat = new THREE.MeshStandardMaterial({ map: stuccoTex('#2c2540', true), roughness: 0.8 });
+  const clubMat = new THREE.MeshLambertMaterial({ map: stuccoTex('#2c2540', true) });
   clubMat.map.repeat.set(3, 2);
   const clubL = box(10.8, 8.5, 8, clubMat, -8.6, 4.25 + 0.15, -9); add(clubL);
   const clubR = box(6.8, 8.5, 8, clubMat, 2.2, 4.25 + 0.15, -9); add(clubR);
@@ -215,14 +217,11 @@ export function buildWorld(scene) {
   const hall = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.65), new THREE.MeshBasicMaterial({ color: new THREE.Color('#8a46ff').multiplyScalar(1.6), toneMapped: false }));
   hall.position.set(-2.2, 0.15 + 1.325, -12.9); add(hall);
   const hallFloor = box(2.0, 0.04, 8, std('#1a1226'), -2.2, 0.17, -9, { cast: false }); add(hallFloor);
-  const hallLight = new THREE.PointLight('#a24dff', 28, 11, 2); hallLight.position.set(-2.2, 2.0, -6.2); add(hallLight);
-  W.hallLight = hallLight;
   // rótulo de neón
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.37), new THREE.MeshBasicMaterial({ map: neonTex(), transparent: true, toneMapped: false, depthWrite: false }));
   sign.material.color.setScalar(1.8);
   sign.position.set(-2.2, 5.25, -4.96); add(sign);
-  const signLight = new THREE.PointLight('#ff3fe8', 55, 20, 2); signLight.position.set(-2.2, 5.0, -3.6); add(signLight);
-  const signLight2 = new THREE.PointLight('#38dcff', 28, 18, 2); signLight2.position.set(-4.5, 4.5, -3.2); add(signLight2);
+  const signLight = new THREE.PointLight('#d46bff', 75, 24, 2); signLight.position.set(-2.2, 5.0, -3.6); add(signLight);
   W.sign = sign;
   W.lightSources.push({ x: -2.2, z: -4.9, h: 5.2, i: 1.0 }, { x: -4.5, z: -3.4, h: 4.5, i: 0.5 });
 
@@ -237,7 +236,7 @@ export function buildWorld(scene) {
   for (const x of [-4.2, -2.2, -0.2]) {
     add(box(0.5, 0.05, 0.24, glow('#ffd9a0', 2.6), x, 3.52, -4.1, { cast: false }));
   }
-  const porchSpot = new THREE.SpotLight('#ffcf94', 55, 14, 1.0, 0.6, 1.6);
+  const porchSpot = new THREE.SpotLight('#ffcf94', 70, 15, 1.1, 0.6, 1.6);
   porchSpot.position.set(-1.8, 3.4, -4.1); porchSpot.target.position.set(-1.0, 0, -2.4); add(porchSpot); add(porchSpot.target);
   W.lightSources.push({ x: -2.2, z: -4.1, h: 3.5, i: 0.9 });
 
@@ -250,13 +249,13 @@ export function buildWorld(scene) {
   W.cctv = cam; W.anim.push((t) => { led.visible = Math.floor(t * 1.5) % 2 === 0; });
 
   // — establecimiento próximo (donde trabaja Lucía)
-  const shopMat = new THREE.MeshStandardMaterial({ map: stuccoTex('#3b3a40'), roughness: 0.85 });
+  const shopMat = new THREE.MeshLambertMaterial({ map: stuccoTex('#3b3a40') });
   const shop = box(9.6, 5.5, 8, shopMat, 10.4, 2.75 + 0.15, -9); add(shop);
   const shopWin = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.9), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc788').multiplyScalar(1.1), toneMapped: false }));
   shopWin.position.set(10.2, 1.75, -4.99); add(shopWin);
   const shopDoor = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.4), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd9a8').multiplyScalar(1.0), toneMapped: false }));
   shopDoor.position.set(7.0, 1.35, -4.99); add(shopDoor);
-  const aw = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.08, 1.3), new THREE.MeshStandardMaterial({ map: awningTex(), roughness: 0.9 }));
+  const aw = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.08, 1.3), new THREE.MeshLambertMaterial({ map: awningTex() }));
   aw.position.set(8.9, 3.05, -4.35); aw.rotation.x = 0.28; aw.castShadow = true; add(aw);
   const openSign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.4), new THREE.MeshBasicMaterial({ map: openTex(), transparent: true, toneMapped: false })); openSign.position.set(12.6, 3.7, -4.98); add(openSign);
   const shopLight = new THREE.PointLight('#ffb870', 30, 12, 2); shopLight.position.set(8.5, 2.4, -3.6); add(shopLight);
@@ -271,12 +270,11 @@ export function buildWorld(scene) {
   const barColors = ['#ff5a3c', '#3cffb1', '#4d7bff', '#ffd23c', '#ff3cb0'];
   barColors.forEach((c, i) => {
     const n = box(2.4, 0.5, 0.06, glow(c, 2.6), -20 + i * 11, 3.2, 14.92, { cast: false }); add(n);
-    const l = new THREE.PointLight(c, 12, 9, 2); l.position.set(-20 + i * 11, 3.2, 14.2); add(l);
   });
 
   // — mobiliario urbano
   const lamp1 = makeLamp(11.5, -0.55, 110); add(lamp1.g); add(lamp1.spot); add(lamp1.spot.target);
-  const lamp2 = makeLamp(-10.5, -0.55, 110); add(lamp2.g); add(lamp2.spot); add(lamp2.spot.target);
+  const lamp2 = makeLamp(-10.5, -0.55, 110); add(lamp2.g); /* la farola lejana solo brilla (sin foco): una luz menos en cada píxel */
   W.occluders.push(lamp1.pole, lamp2.pole);
   W.lamps.push(lamp1, lamp2);
   W.lightSources.push({ x: 12.6, z: -0.5, h: 6, i: 1.2 }, { x: -9.4, z: -0.5, h: 6, i: 1.2 });
@@ -346,8 +344,9 @@ export function buildWorld(scene) {
     const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: '#7ad7ff', transparent: true, opacity: 0.6, toneMapped: false }));
     lines.visible = false; add(lines); W.layers.fov = lines;
   }
-  // Mapa de iluminación orientativo
-  {
+  // Mapa de iluminación orientativo (se genera solo cuando se activa la capa)
+  W.ensureLight = () => {
+    if (W.layers.light) return;
     const X0 = -12, X1 = 17, Z0 = -5, Z1 = 7, S = 24, w = (X1 - X0) * S, h = (Z1 - Z0) * S;
     const tex = canvasTex(w, h, (c) => {
       const img = c.createImageData(w, h);
@@ -367,8 +366,8 @@ export function buildWorld(scene) {
       c.putImageData(img, 0, 0);
     });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
-    m.rotation.x = -Math.PI / 2; m.position.set((X0 + X1) / 2, G.walkH + 0.02, (Z0 + Z1) / 2); m.visible = false; add(m); W.layers.light = m;
-  }
+    m.rotation.x = -Math.PI / 2; m.position.set((X0 + X1) / 2, G.walkH + 0.02, (Z0 + Z1) / 2); m.visible = false; add(m); W.layers.light = m; m.updateMatrix(); m.matrixAutoUpdate = false;
+  };
   // Anillo de impacto (aparece tras la caída)
   {
     const ring = new THREE.Group();
@@ -379,6 +378,13 @@ export function buildWorld(scene) {
     W.impactRing = { ring, r1, r2 };
   }
 
+  // Objetos estáticos: sus matrices no se recalculan en cada frame (ahorro de CPU)
+  W.freeze = () => {
+    scene.traverse((o) => { if (o.isMesh && o.geometry.type === 'BoxGeometry') { const g = o.geometry.parameters; if (Math.max(g.width, g.height, g.depth) > 6) o.castShadow = false; } });
+    scene.updateMatrixWorld(true);
+    const skip = new Set([W.ambulance.g, W.impactRing.ring]);
+    scene.traverse((o) => { let p = o, dyn = false; while (p) { if (skip.has(p)) { dyn = true; break; } p = p.parent; } if (!dyn) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
+  };
   W.update = (t) => { for (const f of W.anim) f(t); };
   return W;
 }

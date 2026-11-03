@@ -15,6 +15,15 @@ Salida de la discoteca *Sala Eclipse* (Alicante, 18 de abril de 2026, ≈ 03:15 
 - **Herramientas de inspección ocular**: líneas de visión, mapa de luz estimado, regla de distancias.
 - **Paneles** con el caso, personajes (útil para defensa / acusación), las ocho vías de prueba del apartado 7, los puntos de debate A–G y la calificación jurídica (arts. 149.1, 147.1, 148.1, 20.4, 21, 22 CP).
 
+## Rendimiento y móvil
+
+- **Render bajo demanda**: si no cambia nada (pausa y cámara quieta) no se dibuja ningún frame: sin gasto de GPU ni batería.
+- **Calidad adaptativa** (Capas → Calidad gráfica): Máxima / Alta / Media / Baja o *Automática*, que baja sola de nivel si el equipo va justo (y arranca en «Media» en GPUs integradas y móviles). Misma escena en todos los niveles; cambian la resolución interna, el coste de sombras y el brillo del neón.
+- **Resolución dinámica**: mientras mueves la cámara se renderiza a ~70 % y vuelve a plena en cuanto paras.
+- Materiales Lambert, personajes fusionados en pocas mallas, menos luces dinámicas, sombras solo cuando algo se mueve, FXAA, bloom a cuarto de resolución y efecto de cámara de seguridad en un shader.
+- Zoom propio con rueda/trackpad/pinch, proporcional al gesto y hacia el cursor.
+- **Móvil**: solo se ve la línea de tiempo; el resto (vistas, versión y velocidad, narración, capas, regla, panel del caso, ayuda) se abre con botones pequeños a los lados.
+
 ## Qué es hecho y qué es hipótesis
 
 | Etiqueta | Significado |
