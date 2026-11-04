@@ -81,7 +81,7 @@ export function buildStory(ver = 'neutra') {
     .k(18.8, { yaw: 2.4, look: 'pair' }).k(19.3, { shL: 1.0, elL: 2.0, shR: 1.0, elR: 2.0 })
     .k(21.7, { x: 1.7, z: -0.9, yaw: 1.4, look: 'D' }, 'l')
     .k(23.4, { x: 2.65, z: -0.95, yaw: 1.57, shL: 0.3, elL: 0.3, shR: 0.3, elR: 0.3 }, 'l')
-    .k(24.4, { drop: 0.4, hipL: 0, kneeL: 1.57, hipR: 1.3, kneeR: 1.3, lean: 0.3, shL: 0.9, shR: 0.9, elL: 0.5, elR: 0.5 });
+    .k(24.4, { hipL: 0, kneeL: 1.57, hipR: 1.5, kneeR: 1.5, lean: 0.3, shL: 0.9, shR: 0.9, elL: 0.5, elR: 0.5 });
   tr.claudia = C;
 
   // ───────── Pablo ─────────
@@ -96,7 +96,7 @@ export function buildStory(ver = 'neutra') {
   const M = new Track({ x: -0.2, z: -4.55, yaw: 0.4, look: 'pair' });
   M.k(21.5).k(23.0, { x: -0.2, z: -2.9, yaw: 1.2, look: 'D' }, 'l').k(24.5, { x: 2.3, z: -2.5, yaw: 1.5 }, 'l')
     .k(25.8, { x: 4.1, z: -1.0, yaw: -1.57 }, 'l')
-    .k(26.6, { drop: 0.4, hipL: 0, kneeL: 1.57, hipR: 1.3, kneeR: 1.3, lean: 0.25, shL: 0.9, shR: 0.9, elL: 0.5, elR: 0.5 });
+    .k(26.6, { hipL: 0, kneeL: 1.57, hipR: 1.5, kneeR: 1.5, lean: 0.25, shL: 0.9, shR: 0.9, elL: 0.5, elR: 0.5 });
   tr.miguel = M;
 
   // ───────── Lucía (testigo independiente) ─────────

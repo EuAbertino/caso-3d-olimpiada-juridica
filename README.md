@@ -22,6 +22,7 @@ Salida de la discoteca *Sala Eclipse* (Alicante, 18 de abril de 2026, ≈ 03:15 
 - **Resolución dinámica**: mientras mueves la cámara se renderiza a ~70 % y vuelve a plena en cuanto paras.
 - Materiales Lambert, personajes fusionados en pocas mallas, menos luces dinámicas, sombras solo cuando algo se mueve, FXAA, bloom a cuarto de resolución y efecto de cámara de seguridad en un shader.
 - Zoom propio con rueda/trackpad/pinch, proporcional al gesto y hacia el cursor.
+- **Personajes**: cuerpos humanos con esqueleto de 18 huesos y piel suave generada por código (`js/actors.js`): torso con cintura y hombros, muslos y gemelos con volumen, manos, cara, pelo y ropa por color de vértice. La marcha se sincroniza con la distancia recorrida (balanceo de pelvis, contra-giro del torso, brazos opuestos a las piernas, despegue de puntera) y el pie más bajo siempre apoya en el suelo; al arrodillarse la rodilla toca el suelo.
 - **Móvil**: solo se ve la línea de tiempo; el resto (vistas, versión y velocidad, narración, capas, regla, panel del caso, ayuda) se abre con botones pequeños a los lados.
 
 ## Qué es hecho y qué es hipótesis
