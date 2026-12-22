@@ -167,7 +167,7 @@ export const PRUEBAS = [
   {
     id: 'testifical', tipo: 'TESTIFICAL', icono: '🗣️', cam: 'general',
     caso: 'Podemos pedir al Juez que cite a juicio a todas aquellas personas que puedan tener conexión con este asunto.',
-    ideas: ['Los seis testigos del caso + los amigos de Alejandro (no identificados).', 'Otros clientes y personal de la sala; conductores o viandantes de la zona.', 'Personal sanitario / emergencias que atendió a Daniel.'],
+    ideas: ['Los cuatro testigos del caso (Claudia, Pablo, Lucía y Miguel Ángel) + los amigos de Alejandro (no identificados).', 'Otros clientes y personal de la sala; conductores o viandantes de la zona.', 'Personal sanitario / emergencias que atendió a Daniel.'],
   },
   {
     id: 'pericial', tipo: 'PERICIAL', icono: '🩺',

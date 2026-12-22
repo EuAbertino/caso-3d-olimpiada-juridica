@@ -33,10 +33,10 @@
       <div><h1 id="brand-title"></h1><p id="brand-sub"></p></div>
     </div>
     <div class="actions">
-      <button id="btn-ruler" class="pill" title="Medir distancias en el suelo">📏<em>Regla</em></button>
-      <button id="btn-layers" class="pill" title="Capas y ajustes">◧<em>Capas</em></button>
+      <button id="btn-ruler" class="pill" title="Medir distancias en el suelo" data-ic="regla"><em>Regla</em></button>
+      <button id="btn-layers" class="pill" title="Capas y ajustes" data-ic="capas"><em>Capas</em></button>
       <button id="btn-help" class="pill" title="Ayuda">?</button>
-      <button id="drawer-toggle" class="pill strong" title="Abrir/cerrar panel del caso">☰<em>Caso</em></button>
+      <button id="drawer-toggle" class="pill strong" title="Abrir/cerrar panel del caso" data-ic="menu"><em>Caso</em></button>
     </div>
   </header>
   <div id="layers-pop" class="popmenu"><h5>Capas y ajustes</h5><div id="layers"></div></div>
@@ -50,15 +50,15 @@
   </aside>
 
   <div id="edge-l" class="edge" aria-label="Controles">
-    <button id="e-views" aria-label="Vistas de cámara" title="Vistas">🎥</button>
-    <button id="e-ver" aria-label="Versión y velocidad" title="Versión y velocidad">⏱</button>
+    <button id="e-views" aria-label="Vistas de cámara" title="Vistas" data-ic="camara"></button>
+    <button id="e-ver" aria-label="Versión y velocidad" title="Versión y velocidad" data-ic="reloj"></button>
   </div>
   <div id="edge-r" class="edge" aria-label="Paneles">
-    <button id="e-case" aria-label="Panel del caso" title="Caso">☰</button>
-    <button id="e-cap" aria-label="Narración" title="Narración">💬</button>
-    <button id="e-layers" aria-label="Capas y ajustes" title="Capas">◧</button>
-    <button id="e-ruler" aria-label="Regla" title="Regla">📏</button>
-    <button id="e-help" aria-label="Ayuda" title="Ayuda">?</button>
+    <button id="e-case" aria-label="Panel del caso" title="Caso" data-ic="menu"></button>
+    <button id="e-cap" aria-label="Narración" title="Narración" data-ic="texto"></button>
+    <button id="e-layers" aria-label="Capas y ajustes" title="Capas" data-ic="capas"></button>
+    <button id="e-ruler" aria-label="Regla" title="Regla" data-ic="regla"></button>
+    <button id="e-help" aria-label="Ayuda" title="Ayuda" data-ic="ayuda"></button>
   </div>
 
   <div id="hud"></div>
@@ -71,8 +71,8 @@
     </div>
     <div id="timeline">
       <div class="row1">
-        <button id="restart" class="ctl" aria-label="Reiniciar" title="Reiniciar">⏮</button>
-        <button id="play" class="ctl big" aria-label="Reproducir">▶</button>
+        <button id="restart" class="ctl" aria-label="Reiniciar" title="Reiniciar" data-ic="inicio"></button>
+        <button id="play" class="ctl big" aria-label="Reproducir" data-ic="play"></button>
         <div id="track">
           <div id="segs"></div>
           <div id="playhead"></div>
@@ -98,11 +98,11 @@
       <h3>Cómo moverte por el caso</h3>
       <div class="grid">
         <div><b>Órbita</b><p>Arrastra para girar, rueda o pellizco para acercar, clic derecho / dos dedos para desplazar.</p></div>
-        <div><b>🚶 Paseo</b><p>Camina por la calle: WASD o flechas, arrastra para mirar, Shift corre. En móvil, joystick.</p></div>
-        <div><b>👁 Ver como…</b><p>En «Personas», ponte en los ojos de cada testigo y comprueba qué podía ver en cada segundo.</p></div>
-        <div><b>📹 Cámara</b><p>La grabación de seguridad tal y como queda registrada, con la columna que tapa los segundos previos.</p></div>
-        <div><b>⏱ Versiones</b><p>Alterna entre los hechos del caso, la versión de la defensa y la de la acusación en el momento controvertido.</p></div>
-        <div><b>📏 Regla</b><p>Pulsa dos puntos del suelo para medir distancias (hipótesis de escena).</p></div>
+        <div><b>Paseo</b><p>Camina por la calle: WASD o flechas, arrastra para mirar, Shift corre. En móvil, joystick.</p></div>
+        <div><b>Ver como…</b><p>En «Personas», ponte en los ojos de cada testigo y comprueba qué podía ver en cada segundo.</p></div>
+        <div><b>Cámara</b><p>La grabación de seguridad tal y como queda registrada, con la columna que tapa los segundos previos.</p></div>
+        <div><b>Versiones</b><p>Alterna entre los hechos del caso, la versión de la defensa y la de la acusación en el momento controvertido.</p></div>
+        <div><b>Regla</b><p>Pulsa dos puntos del suelo para medir distancias (hipótesis de escena).</p></div>
       </div>
       <p class="keys"><kbd>Espacio</kbd> reproducir · <kbd>←</kbd><kbd>→</kbd> ±1 s · <kbd>Esc</kbd> salir del modo · <kbd>?</kbd> esta ayuda</p>
       <p class="aviso">Las posiciones, distancias, luz y cámara son una <b>reconstrucción hipotética</b>: el enunciado no las fija. Lo que sí consta (discusión, puñetazo, caída contra el bordillo, lesiones) es igual en las tres versiones.</p>

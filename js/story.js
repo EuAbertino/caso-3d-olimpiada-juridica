@@ -32,13 +32,14 @@ export function buildStory(ver = 'neutra') {
       .k(17.8, { z: -3.1, lean: -0.15, shL: 1.5, shR: 1.5, abdL: 0.15, abdR: 0.15, elL: 2.0, elR: 2.0 })
       .k(18.45, { z: -2.95, lean: 0.02 });
   } else {
-    A.k(16.9, { z: -2.5, lean: 0.14, shL: 1.35, elL: 0.3, shR: 0.35, abdR: 0.6, elR: 1.0 }, 'o')
-      .k(17.8, { z: -2.5, lean: 0.12, shL: 0.5, elL: 0.9, abdL: 0.5, abdR: 0.6, headPitch: 0.1 }).k(18.45, { z: -2.5 });
+    A.k(16.9, { z: -2.58, lean: 0.14, shL: 1.35, elL: 0.3, shR: 0.35, abdR: 0.6, elR: 1.0 }, 'o')
+      .k(17.8, { z: -2.6, lean: 0.12, shL: 0.5, elL: 0.9, abdL: 0.5, abdR: 0.6, headPitch: 0.1 }).k(18.45, { z: -2.6 });
   }
-  // puñetazo (común)
-  A.k(18.8, { shR: -0.35, elR: 2.4, twist: -0.4, shL: 1.2, elL: 1.9, abdL: 0.1, abdR: 0.1, lean: 0.0 })
-    .k(19.18, { shR: 1.78, elR: 0.08, twist: 0.55, lean: 0.2, shL: 0.9, elL: 2.2 }, 'o')
-    .k(19.9, {}).k(20.9, { shR: 0.9, elR: 1.2, twist: 0.2, lean: 0.05 });
+  // puñetazo (común): el paso adelante deja el puño a la altura del rostro de Daniel en las tres versiones
+  const PUNCH_Z = { neutra: -2.53, defensa: -2.74, acusacion: -2.52 }[ver];
+  A.k(18.8, { shR: -0.35, elR: 2.4, twist: -0.4, shL: 1.2, elL: 1.9, abdL: 0.1, abdR: 0.1, lean: 0.0, fistL: 1, fistR: 1 })
+    .k(19.16, { z: PUNCH_Z, shR: 2.02, elR: 0.1, abdR: -0.04, twist: 0.6, lean: 0.2, shL: 0.9, elL: 2.2, hipL: 0.38, kneeL: 0.3, hipR: -0.3, kneeR: 0.12 }, 's')
+    .k(19.45, { shR: 1.95, twist: 0.7, elR: 0.35 }, 'o').k(20.2, { shR: 1.0, elR: 1.5, twist: 0.3, lean: 0.05, hipL: 0.1, kneeL: 0.1, hipR: -0.05, kneeR: 0.05 }).k(20.9, { shR: 0.5, elR: 0.9, shL: 0.5, elL: 0.9, twist: 0.1, lean: -0.04, fistL: 0, fistR: 0, hipL: 0, kneeL: 0, hipR: 0, kneeR: 0 });
   // después: manos a la cabeza y se aparta; permanece en el lugar
   A.k(22.0, { x: 3.7, z: -2.95, shL: 2.9, shR: 2.9, elL: 2.3, elR: 2.3, abdL: 0.7, abdR: 0.7, twist: 0, lean: 0.1, headPitch: 0.2, look: 'D' })
     .k(24.2, { x: 5.0, z: -2.3, shL: 0.0, shR: 0.0, elL: 0.2, elR: 0.2, abdL: 0, abdR: 0, headPitch: 0.1, yaw: -0.5 })
@@ -48,11 +49,11 @@ export function buildStory(ver = 'neutra') {
   // ───────── Daniel ─────────
   const D = new Track({ x: -2.0, z: -6.0, yaw: 0, look: 'A' });
   D.k(0.8).k(3.8, { x: -1.3, z: -3.7, yaw: 0.25 }, 'l').k(5.2, { yaw: 0.9 })
-    .k(6.9, { x: -0.4, z: -2.3, yaw: 1.2 }, 'l').k(9.7, { x: 2.7, z: -1.95, yaw: 1.5 }, 'l').k(10.8, { x: 3.4, z: -1.95, yaw: PI });
+    .k(6.9, { x: -0.4, z: -2.3, yaw: 1.2 }, 'l').k(9.7, { x: 2.7, z: -1.72, yaw: 1.5 }, 'l').k(10.8, { x: 3.4, z: -1.7, yaw: PI });
   D.k(11.7, { shR: 1.0, elR: 1.1, headYaw: -0.1 }).k(12.7, { shR: 0.3, elR: 0.5, shL: 0.7, elL: 1.0 }).k(13.8, { shR: 1.2, elR: 1.4, shL: 0.2, elL: 0.3, twist: 0.12 })
     .k(14.9, { shR: 0.2, elR: 0.4, shL: 0.9, elL: 1.2, twist: -0.1 }).k(15.9, { shR: 0.8, elR: 1.0, shL: 0.2, elL: 0.3, twist: 0 }).k(16.3, { shR: 0.1, elR: 0.2, shL: 0.1, elL: 0.2, headYaw: 0 });
   if (ver === 'neutra') {
-    D.k(17.6, { z: -1.93, shL: 0.25, shR: 0.25, elL: 0.6, elR: 0.6 }).k(18.6, { z: -1.9 });
+    D.k(17.2, { z: -1.95, shL: 0.25, shR: 0.25, elL: 0.6, elR: 0.6 }).k(18.6, { z: -1.93 });
   } else if (ver === 'defensa') {
     // empuja primero: da un paso adelante con ambos brazos
     D.k(16.5, { z: -2.25, lean: 0.12, shL: 1.5, shR: 1.5, elL: 0.15, elR: 0.15 }, 'o')
@@ -60,15 +61,18 @@ export function buildStory(ver = 'neutra') {
       .k(17.85, { z: -2.12, shR: 2.5, elR: 1.1, abdR: 0.3, lean: 0.1 })      // levanta un brazo
       .k(18.6, { z: -2.15, shR: 2.4, elR: 1.0, lean: 0.12 });
   } else {
-    D.k(16.6, { z: -1.85, shL: 0.3, shR: 0.3, abdL: 0.35, abdR: 0.35, elL: 0.8, elR: 0.8 })   // palmas abiertas: «pedir explicaciones»
-      .k(17.6, { z: -1.8, shL: 0.35, shR: 0.3, elL: 0.9, elR: 0.8 }).k(18.6, { z: -1.8 });
+    D.k(16.8, { z: -1.93, shL: 0.3, shR: 0.3, abdL: 0.35, abdR: 0.35, elL: 0.8, elR: 0.8 })   // palmas abiertas: «pedir explicaciones»
+      .k(17.6, { z: -1.92, shL: 0.35, shR: 0.3, elL: 0.9, elR: 0.8 }).k(18.6, { z: -1.92 });
   }
   // golpe recibido y caída hacia atrás
-  D.k(19.25, { headPitch: -0.55, lean: -0.3, shL: 0.6, shR: 0.7, abdL: 0.9, abdR: 0.9, elL: 0.4, elR: 0.4 }, 'o')
-    .k(19.7, { z: -1.78, lean: -0.38, shL: 1.1, shR: 1.1, elL: 0.3, elR: 0.3, hipL: -0.15, hipR: 0.1 })
-    .k(19.95, { z: -1.7, lean: -0.5, shL: 1.5, shR: 1.4, hipL: -0.3, hipR: 0.2, fall: 0.0 })
-    .k(21.5, { z: -1.7, fall: 1, lean: -0.1, shL: 0.5, shR: 0.4, abdL: 0.6, abdR: 0.5, elL: 0.3, elR: 0.3, headPitch: -0.1, hipL: 0, hipR: 0, look: 'none' }, 'i')
-    .k(24.0, { headPitch: -0.12, shL: 0.35 });
+  D.k(19.13, {})
+    .k(19.3, { headPitch: -0.6, headYaw: 0.35, lean: -0.22, twist: 0.25, shL: 0.6, shR: 0.7, abdL: 0.7, abdR: 0.8, elL: 0.6, elR: 0.5 }, 'o')
+    .k(19.75, { z: -1.8, headPitch: -0.35, headYaw: 0.15, lean: -0.34, twist: 0.1, shL: 1.2, shR: 1.0, hipL: 0.3, kneeL: 0.5, hipR: -0.25, kneeR: 0.2 })
+    .k(20.3, { z: -1.7, headPitch: 0.1, headYaw: 0, twist: 0, lean: -0.3, shL: 1.7, shR: 1.5, abdL: 1.0, abdR: 1.0, elL: 0.3, elR: 0.3, hipL: 0.35, kneeL: 0.45, hipR: 0.1, kneeR: 0.3, fall: 0.05 }, 's')
+    .k(21.02, { fall: 0.46, hipL: 0.55, kneeL: 0.6, hipR: 0.4, kneeR: 0.5, headPitch: 0.25 }, 'q')
+    .k(21.5, { fall: 1, lean: -0.1, shL: 0.7, shR: 0.55, abdL: 0.95, abdR: 0.85, elL: 0.35, elR: 0.3, headPitch: -0.15, hipL: 0.12, kneeL: 0.2, hipR: 0, kneeR: 0, look: 'none' }, 'a')
+    .k(21.75, { headPitch: -0.02, shL: 0.55, shR: 0.45 }, 'o').k(22.3, { headPitch: -0.12, headYaw: 0.22, shL: 0.3, shR: 0.2, abdL: 0.75, abdR: 0.6 })
+    .k(24.0, { hipL: 0.05, kneeL: 0.08 });
   tr.daniel = D;
 
   // ───────── Claudia ─────────
@@ -93,8 +97,9 @@ export function buildStory(ver = 'neutra') {
   tr.pablo = P;
 
   // ───────── Miguel Ángel (vigilante): llega cuando Daniel ya está en el suelo ─────────
-  const M = new Track({ x: -0.2, z: -4.55, yaw: 0.4, look: 'pair' });
-  M.k(21.5).k(23.0, { x: -0.2, z: -2.9, yaw: 1.2, look: 'D' }, 'l').k(24.5, { x: 2.3, z: -2.5, yaw: 1.5 }, 'l')
+  // no presencia nada antes: atiende la entrada, de espaldas a la discusión, y se gira al oír los gritos
+  const M = new Track({ x: -0.2, z: -4.55, yaw: -1.35, look: 'none' });
+  M.k(6, { headYaw: 0.25 }).k(12, { headYaw: -0.2 }).k(18, { headYaw: 0.1 }).k(21.0, { headYaw: 0 }).k(21.7, { yaw: 1.0, look: 'D' }).k(23.0, { x: -0.2, z: -2.9, yaw: 1.2, look: 'D' }, 'l').k(24.5, { x: 2.3, z: -2.5, yaw: 1.5 }, 'l')
     .k(25.8, { x: 4.1, z: -1.0, yaw: -1.57 }, 'l')
     .k(26.6, { hipL: 0, kneeL: 1.57, hipR: 1.5, kneeR: 1.5, lean: 0.25, shL: 0.9, shR: 0.9, elL: 0.5, elR: 0.5 });
   tr.miguel = M;
@@ -129,15 +134,15 @@ export function buildStory(ver = 'neutra') {
 
   const b = [];
   const bub = (t0, t1, id, txt, tone = '') => b.push({ t0, t1, id, txt, tone });
-  bub(0.6, 4.6, 'daniel', '👀 miradas'); bub(0.6, 4.6, 'alejandro', '👀 miradas');
-  bub(11.2, 16.2, 'daniel', '🗯️ insultos'); bub(11.8, 16.2, 'alejandro', '🗯️ insultos');
-  if (ver === 'neutra') { bub(16.5, 18.7, 'daniel', '❓', 'q'); bub(16.5, 18.7, 'alejandro', '❓', 'q'); }
-  if (ver === 'defensa') { bub(16.4, 17.5, 'daniel', '✋ empuja', 'acus'); bub(17.6, 18.8, 'daniel', '☝️ levanta el brazo', 'acus'); bub(17.0, 18.8, 'alejandro', '😨 miedo', 'def'); }
-  if (ver === 'acusacion') { bub(16.5, 18.7, 'alejandro', '😠 actitud agresiva', 'def'); bub(16.6, 18.7, 'daniel', '🙌 pide explicaciones', 'acus'); }
-  bub(19.2, 20.8, 'alejandro', '👊 puñetazo'); bub(19.5, 20.8, 'daniel', '💥');
-  bub(19.4, 22.5, 'lucia', '😮'); bub(21.8, 24, 'claudia', '😱'); bub(21.8, 24.5, 'pablo', '😱');
-  bub(21.9, 25, 'miguel', '🏃 acude'); bub(22.2, 26, 'alejandro', '😧');
-  bub(27, 34, 'daniel', '🚑 emergencias');
-  bub(15.4, 18.3, 'claudia', '🙈 mira hacia otro lado', 'test');
+  bub(0.6, 4.6, 'daniel', 'miradas'); bub(0.6, 4.6, 'alejandro', 'miradas');
+  bub(11.2, 16.2, 'daniel', 'insultos'); bub(11.8, 16.2, 'alejandro', 'insultos');
+  if (ver === 'neutra') { bub(16.5, 18.7, 'daniel', '?', 'q'); bub(16.5, 18.7, 'alejandro', '?', 'q'); }
+  if (ver === 'defensa') { bub(16.4, 17.5, 'daniel', 'empuja', 'acus'); bub(17.6, 18.8, 'daniel', 'levanta el brazo', 'acus'); bub(17.0, 18.8, 'alejandro', 'miedo', 'def'); }
+  if (ver === 'acusacion') { bub(16.5, 18.7, 'alejandro', 'actitud agresiva', 'def'); bub(16.6, 18.7, 'daniel', 'pide explicaciones', 'acus'); }
+  bub(19.2, 20.8, 'alejandro', 'puñetazo'); bub(19.5, 20.8, 'daniel', 'golpe en el rostro');
+  
+  bub(21.9, 25, 'miguel', 'acude');
+  bub(27, 34, 'daniel', 'emergencias');
+  bub(15.4, 18.3, 'claudia', 'mira hacia otro lado', 'test');
   return { tracks: tr, events, bubbles: b, T: T_END };
 }

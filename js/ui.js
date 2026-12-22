@@ -1,3 +1,4 @@
+import { icon } from './icons.js';
 import { META, RESUMEN, OBJETIVO, INDISCUTIDOS, CONTROVERTIDOS, ROLES, PERSONAS, PRUEBAS, DEBATE, CALIFICACION, AVISO } from './content.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -48,9 +49,9 @@ export function initUI(app) {
     </ul>
     <p class="aviso">${esc(AVISO)}</p>`);
 
-  const povBtn = (id) => POV_OK.includes(id) ? `<button class="mini pov" data-pov="${id}" title="Ver la escena desde sus ojos">👁 Ver como ${esc(PERSONAS[id].corto)}</button>` : '';
+  const povBtn = (id) => POV_OK.includes(id) ? `<button class="mini pov" data-pov="${id}" title="Ver la escena desde sus ojos">Ver como ${esc(PERSONAS[id].corto)}</button>` : '';
   pane('personas', `
-    <p class="lead small">Pulsa <b>👁 Ver como…</b> para ver la escena desde los ojos de cada persona (con su orientación real en cada instante). El panel indica en directo <b>qué podía ver</b>.</p>
+    <p class="lead small">Pulsa <b>Ver como…</b> para ver la escena desde los ojos de cada persona (con su orientación real en cada instante). El panel indica en directo <b>qué podía ver</b>.</p>
     ${Object.entries(PERSONAS).map(([id, p]) => `
     <article class="pcard side-${p.side}" data-id="${id}">
       <header>
@@ -75,11 +76,11 @@ export function initUI(app) {
     <div class="tools">
       <h4>Herramientas de «inspección ocular»</h4>
       <div class="chips">
-        <button data-tool="cctv">📹 Vista de la cámara</button>
+        <button data-tool="cctv">Vista de la cámara</button>
         <button data-tool="blind">⛔ Zona ciega</button>
         <button data-tool="sight">🔦 Líneas de visión</button>
         <button data-tool="light">💡 Mapa de luz</button>
-        <button data-tool="ruler">📏 Regla</button>
+        <button data-tool="ruler">Regla</button>
       </div>
     </div>
     ${PRUEBAS.map((p) => `
@@ -147,10 +148,10 @@ export function initUI(app) {
 
   // ───────────── barra de vistas ─────────────
   const VIEWS = [
-    ['general', '🏙️', 'General'], ['cenital', '🗺️', 'Cenital'], ['pareja', '⚔️', 'Enfrentamiento'], ['impacto', '🧱', 'Impacto'],
-    ['cctv', '📹', 'Cámara'], ['walk', '🚶', 'Paseo'], ['cine', '🎬', 'Cine'],
+    ['general', 'ciudad', 'General'], ['cenital', 'planta', 'Cenital'], ['pareja', 'choque', 'Enfrentamiento'], ['impacto', 'bordillo', 'Impacto'],
+    ['cctv', 'cctv', 'Cámara'], ['walk', 'paseo', 'Paseo'], ['cine', 'cine', 'Cine'],
   ];
-  $('#views').innerHTML = VIEWS.map(([k, i, n]) => `<button data-view="${k}" title="${n}"><span>${i}</span><em>${n}</em></button>`).join('');
+  $('#views').innerHTML = VIEWS.map(([k, i, n]) => `<button data-view="${k}" title="${n}"><span>${icon(i)}</span><em>${n}</em></button>`).join('');
   $('#views').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return; const k = b.dataset.view;
     if (k === 'cctv') app.mode === 'cctv' ? app.goPreset('general') : app.cctv();
@@ -216,7 +217,7 @@ export function initUI(app) {
   addEventListener('pointerup', () => { scrubbing = false; });
   play.addEventListener('click', () => (app.playing ? app.pause() : app.play()));
   $('#restart').addEventListener('click', () => { app.seek(0); app.play(); });
-  app.addEventListener('play', () => { play.textContent = app.playing ? '❚❚' : '▶'; play.setAttribute('aria-label', app.playing ? 'Pausar' : 'Reproducir'); });
+  app.addEventListener('play', () => { play.innerHTML = icon(app.playing ? 'pausa' : 'play'); play.setAttribute('aria-label', app.playing ? 'Pausar' : 'Reproducir'); });
   const clockNow = $('#clock b'), clockTot = $('#clock .tot'), ph = $('#playhead'), tc = $('#tc');
   let lastSec = -1;
   app.addEventListener('tick', (e) => {
@@ -264,10 +265,10 @@ export function initUI(app) {
   app.addEventListener('mode', (e) => {
     const { mode, id } = e.detail;
     if (mode === 'orbit') { hud.classList.remove('on'); }
-    if (mode === 'walk') { hud.innerHTML = `<b>🚶 Paseo</b> <span>WASD / flechas · arrastra para mirar · Shift corre</span><button class="x">Salir (Esc)</button>`; hud.classList.add('on'); $('#joy').classList.toggle('on', matchMedia('(pointer: coarse)').matches); }
+    if (mode === 'walk') { hud.innerHTML = `<b>Paseo</b> <span>WASD / flechas · arrastra para mirar · Shift corre</span><button class="x">Salir (Esc)</button>`; hud.classList.add('on'); $('#joy').classList.toggle('on', matchMedia('(pointer: coarse)').matches); }
     else $('#joy').classList.remove('on');
-    if (mode === 'pov') { hud.innerHTML = `<b>👁 Viendo como ${esc(PERSONAS[id].corto)}</b> <span>arrastra para mirar alrededor</span><div id="hud-vis"></div><button class="x">Salir (Esc)</button>`; hud.classList.add('on'); }
-    if (mode === 'cctv') { hud.innerHTML = `<b>📹 Cámara de seguridad</b> <span>Así queda grabado: la columna oculta los segundos previos</span><button class="x">Salir (Esc)</button>`; hud.classList.add('on'); }
+    if (mode === 'pov') { hud.innerHTML = `<b>Viendo como ${esc(PERSONAS[id].corto)}</b> <span>arrastra para mirar alrededor</span><div id="hud-vis"></div><button class="x">Salir (Esc)</button>`; hud.classList.add('on'); }
+    if (mode === 'cctv') { hud.innerHTML = `<b>Cámara de seguridad</b> <span>Así queda grabado: la columna oculta los segundos previos</span><button class="x">Salir (Esc)</button>`; hud.classList.add('on'); }
   });
   hud.addEventListener('click', (e) => { if (e.target.closest('.x')) app.goPreset('general'); });
 

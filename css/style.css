@@ -35,7 +35,7 @@ body.ruler #c { cursor: crosshair; }
 /* ───────── etiquetas sobre la escena ───────── */
 #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 #labels > * { position: absolute; left: 0; top: 0; will-change: transform; }
-.tag { pointer-events: auto; cursor: pointer; padding: 3px 9px 4px; border-radius: 10px; background: rgba(8, 11, 24, .9); border: 1px solid var(--c, var(--line)); text-align: center; white-space: nowrap; line-height: 1.15; transition: opacity .2s; }
+.tag { pointer-events: auto; cursor: pointer; padding: 3px 9px 4px; border-radius: 10px; background: rgba(8, 11, 24, .78); border: 1px solid color-mix(in srgb, var(--c, #fff) 55%, transparent); text-align: center; white-space: nowrap; line-height: 1.15; transition: opacity .2s; }
 .tag b { display: block; font-size: 12px; font-weight: 700; }
 .tag i { display: none; font-style: normal; font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .tag:hover i { display: block; }
@@ -43,7 +43,8 @@ body.ruler #c { cursor: crosshair; }
 .tag.side-acus { --c: var(--c-acus); } .tag.side-acus b { color: var(--c-acus); }
 .tag.side-test { --c: var(--c-test); } .tag.side-test b { color: var(--c-test); }
 .tag.side-hipo { --c: #7d89b3; border-style: dashed; opacity: .8; } .tag.side-hipo b { color: #b5c0e6; font-weight: 600; }
-.pin { pointer-events: auto; cursor: pointer; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(8, 11, 24, .85); border: 1.5px solid var(--accent-2); box-shadow: 0 0 0 0 rgba(56, 220, 255, .5); animation: ping 2.4s infinite; font-size: 16px; }
+.pin { pointer-events: auto; cursor: pointer; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(8, 11, 24, .85); border: 1.5px solid var(--accent-2); color: #bff3ff; opacity: .88; font-size: 16px; }
+.pin:hover { opacity: 1; }
 .pin:hover { background: rgba(56, 220, 255, .25); }
 @keyframes ping { 70% { box-shadow: 0 0 0 11px rgba(56, 220, 255, 0); } 100% { box-shadow: 0 0 0 0 rgba(56, 220, 255, 0); } }
 .bubble { padding: 4px 10px; border-radius: 12px 12px 12px 3px; background: #fff; color: #10142a; font-weight: 700; font-size: 12px; white-space: nowrap; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
@@ -53,6 +54,9 @@ body.ruler #c { cursor: crosshair; }
 .zona small { font-weight: 500; opacity: .85; }
 .zona.luz { background: rgba(255, 170, 60, .18); border-color: #ffb347; color: #ffe0b0; }
 .rulerlabel { padding: 3px 9px; border-radius: 8px; background: #ffd24a; color: #1a1400; font-weight: 800; font-size: 13px; }
+
+.ic { width: 1.35em; height: 1.35em; display: inline-block; vertical-align: -.3em; flex: none; }
+.pin .ic { width: 18px; height: 18px; } .edge .ic { width: 20px; height: 20px; display: block; margin: auto; } .ctl .ic { width: 20px; height: 20px; display: block; margin: auto; }
 
 /* ───────── cabecera ───────── */
 #top { position: fixed; top: 12px; left: 12px; right: calc(12px + var(--dw)); display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; pointer-events: none; z-index: 5; transition: right .3s; }

@@ -11,6 +11,9 @@ import { Actor, STYLES } from './actors.js';
 import { buildStory, T_END, VERSIONS, ambulanceX } from './story.js';
 import { PERSONAS } from './content.js';
 import { initUI } from './ui.js';
+import { icon, paintIcons } from './icons.js';
+
+paintIcons();
 
 const $ = (s, r = document) => r.querySelector(s);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -30,18 +33,27 @@ Object.assign(app, {
 const canvas = $('#c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); // el antialias lo hace FXAA en el compositor
 renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; const EXPOSURE = 1.15; renderer.toneMappingExposure = EXPOSURE;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 400);
 camera.rotation.order = 'YXZ';
 const world = buildWorld(scene); app.world = world;
+world.buildEnv(renderer);
 world.freeze();
 
 // ───────────────────────── Post-proceso ─────────────────────────
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.65, 0.88); composer.addPass(bloom);
-composer.addPass(new OutputPass());
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.42, 0.6, 1.0); composer.addPass(bloom);
+const output = new OutputPass(); composer.addPass(output);
+// Acabado de cine (viñeta, contraste suave y grano mínimo) dentro del mismo pase de salida: no cuesta un pase más
+{ const m = output.material, f = m.fragmentShader, i = f.lastIndexOf('}'); m.fragmentShader = f.slice(0, i) + `
+	vec2 q = vUv - .5; vec3 c = gl_FragColor.rgb;
+	c = mix(c, c * c * (3. - 2. * c), .22); c *= vec3(1.015, 1., 1.02);
+	c *= 1. - smoothstep(.32, .92, length(q * vec2(1., .92))) * .55;
+	c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .016; // rompe las bandas del cielo
+	gl_FragColor.rgb = c;
+}`; m.needsUpdate = true; }
 // Efecto «grabación de seguridad» en un solo pase de shader (antes eran filtros CSS, muy caros sobre un canvas animado)
 const cctvPass = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, time: { value: 0 }, res: { value: new THREE.Vector2(1, 1) } },
@@ -80,7 +92,7 @@ function applyQuality(level) {
   level = clamp(level, 0, QCFG.length - 1); const c = QCFG[level]; app.quality.level = level;
   pr = c.pr; resScale = 1; renderer.setPixelRatio(pr); composer.setPixelRatio(pr);
   bloom.enabled = c.bloom && app.layers.bloom;
-  fxaa.enabled = pr < 1.75;
+  fxaa.enabled = pr < 1.75; world.setReflections(level > 0);
   const moon = world.moon, lamp1 = world.lamps[0].spot;
   const key = `${c.moonMap}|${c.lampShadow}|${c.soft}`;
   if (key !== lastShadowKey) {
@@ -148,7 +160,7 @@ for (const id of Object.keys(actors)) {
   tags[id] = el;
 }
 const pins = HOTSPOTS.map((h) => {
-  const el = mk('pin', `<span>${h.icon}</span>`); el.title = h.titulo; el.dataset.id = h.id;
+  const el = mk('pin', icon(h.icon)); el.title = h.titulo; el.dataset.id = h.id;
   el.addEventListener('click', (e) => { e.stopPropagation(); app.emit('hotspot', h.id); });
   return { h, el, v: new THREE.Vector3(...h.pos) };
 });
@@ -160,13 +172,27 @@ const lightEl = mk('zona luz', '💡 Iluminación estimada (hipótesis)');
 const rulerEl = mk('rulerlabel', '');
 
 const tmpV = new THREE.Vector3();
-function place(el, v, dy = 0) { // escribe en el DOM solo si cambia (evita recalcular estilos en cada frame)
+// Reparte las etiquetas para que no se pisen: las de delante conservan su sitio y las demás suben lo justo
+const placed = [];
+function flushLabels() {
+  placed.sort((a, b) => a.z - b.z); const done = [];
+  for (const o of placed) {
+    if (!o.el._w || o.el._cw !== canvas.clientWidth) { o.el._w = o.el.offsetWidth; o.el._h = o.el.offsetHeight; o.el._cw = canvas.clientWidth; }
+    const w = o.el._w / 2 + 2, h = o.el._h + 3;
+    for (let n = 0; n < 12; n++) { const hit = done.find((d) => Math.abs(d.x - o.x) < d.w + w && o.y > d.y - d.h && o.y - h < d.y); if (!hit) break; o.y = hit.y - hit.h; }
+    done.push({ x: o.x, y: o.y, w, h });
+    const tf = `translate(${o.x}px, ${o.y}px) translate(-50%,-100%)`; if (o.el._tf !== tf) { o.el.style.transform = tf; o.el._tf = tf; }
+  }
+  placed.length = 0;
+}
+function place(el, v, dy = 0, spread = false) { // escribe en el DOM solo si cambia (evita recalcular estilos en cada frame)
   tmpV.copy(v).project(camera);
   const ok = tmpV.z < 1 && tmpV.z > -1 && Math.abs(tmpV.x) < 1.15 && Math.abs(tmpV.y) < 1.15;
   if (!ok) { if (el._d !== 'none') { el.style.display = 'none'; el._d = 'none'; } return false; }
   const w = canvas.clientWidth, h = canvas.clientHeight;
   const tf = `translate(${Math.round((tmpV.x * 0.5 + 0.5) * w)}px, ${Math.round((-tmpV.y * 0.5 + 0.5) * h + dy)}px) translate(-50%,-100%)`;
   if (el._d !== '') { el.style.display = ''; el._d = ''; }
+  if (spread) { placed.push({ el, x: Math.round((tmpV.x * 0.5 + 0.5) * w), y: Math.round((-tmpV.y * 0.5 + 0.5) * h + dy), z: tmpV.z }); return true; }
   if (el._tf !== tf) { el.style.transform = tf; el._tf = tf; }
   return true;
 }
@@ -345,8 +371,7 @@ app.layer = (k, on) => {
   app.dirty = true; app.emit('layers');
 };
 function applyBrightness(on) {
-  world.hemi.intensity = on ? 1.9 : 0.55; world.moon.intensity = on ? 1.5 : 0.55; renderer.toneMappingExposure = on ? 1.3 : 1.0;
-  scene.fog.density = on ? 0.006 : 0.016; scene.background.set(on ? '#243556' : '#070a16'); scene.fog.color.set(on ? '#243556' : '#0a0e1f');
+  world.setBright(on); renderer.toneMappingExposure = on ? 1.25 : EXPOSURE;
 }
 const focusCtx = {
   focus(look) {
@@ -360,7 +385,7 @@ const focusCtx = {
 };
 
 // ───────────────────────── Bucle: solo se dibuja cuando algo cambia ─────────────────────────
-let last = performance.now(), visClock = 0, lastT = -1, prevRendered = false, ema = 0.016, slow = 0, lastCamKey = '';
+let shadowTurn = 0, last = performance.now(), visClock = 0, lastT = -1, prevRendered = false, ema = 0.016, slow = 0, lastCamKey = '';
 app.lastEv = -1; app.settle = 0;
 const SLOW = [18.75, 21.9];
 const camKey = () => { const e = camera.matrixWorld.elements; return `${e[12].toFixed(3)},${e[13].toFixed(3)},${e[14].toFixed(3)},${e[0].toFixed(4)},${e[2].toFixed(4)},${e[6].toFixed(4)},${camera.fov}`; };
@@ -388,6 +413,7 @@ function frame(now) {
     const d = actors[app.follow].root.position, want = d.clone().add(app.followOff || V3(3.8, 2.1, 4.6));
     camera.position.add(want.sub(camera.position).multiplyScalar(0.06)); controls.target.lerp(V3(d.x, 1.2, d.z), 0.08);
   }
+  if (app.cine && app.playing && app.mode === 'orbit' && !app.tween && !app.follow) { const o = camera.position.clone().sub(controls.target).applyAxisAngle(V3(0, 1, 0), dt * 0.028); camera.position.copy(controls.target).add(o); } // travelling lento
   if (app.mode === 'orbit') { if (controls.update()) dirty = true; }
   else if (app.mode === 'walk') updateWalk(dt);
   else if (app.mode === 'pov') {
@@ -400,6 +426,10 @@ function frame(now) {
   const ck = camKey(); if (ck !== lastCamKey) { lastCamKey = ck; dirty = true; }
 
   if (!dirty) { prevRendered = false; return; } // nada cambió: no se gasta GPU ni batería
+
+  // — detalle de los personajes según el tamaño con el que se ven (con margen para que no parpadee)
+  const near = (app.quality.level === 0 ? 3 : app.quality.level === 1 ? 5 : 7) * (55 / camera.fov);
+  for (const id in actors) { const a = actors[id], d = a.root.position.distanceTo(camera.position); a.setLod(d > near + (a.lod ? -0.4 : 0.4) ? 1 : 0); }
 
   // — actualizar personajes solo si avanzó el tiempo
   const moved = t !== lastT || app.snap; lastT = t;
@@ -414,7 +444,7 @@ function frame(now) {
   // ambulancia + anillo de impacto (parpadean solo reproduciendo)
   const ax = ambulanceX(t), A = world.ambulance;
   A.g.visible = ax !== null;
-  if (ax !== null) { A.g.position.x = ax; const fl = app.playing ? Math.floor(now / 220) % 2 === 0 : true; A.barA.visible = fl; A.barB.visible = !fl; A.light.color.set(fl ? '#2f6bff' : '#ff3b4a'); A.light.intensity = 90; app.shadowDirty = true; }
+  if (ax !== null) { A.g.position.x = ax; const fl = app.playing ? Math.floor(now / 220) % 2 === 0 : true; A.barA.visible = fl; A.barB.visible = !fl; A.light.color.set(fl ? '#2f6bff' : '#ff3b4a'); A.light.intensity = 26; app.shadowDirty = true; }
   const ir = world.impactRing; ir.ring.visible = t > 21.5;
   if (ir.ring.visible) { const p = app.playing ? (now / 900) % 1 : 0.3; ir.r1.scale.setScalar(1 + p * 0.25); ir.r1.material.opacity = 0.95 - p * 0.6; ir.r2.scale.setScalar(1.8 + p * 0.5); ir.r2.material.opacity = 0.5 - p * 0.45; }
   world.update(now / 1000);
@@ -423,12 +453,13 @@ function frame(now) {
   // — etiquetas
   for (const id in actors) {
     const a = actors[id], show = app.layers.names && !(app.mode === 'pov' && app.povId === id) && app.mode !== 'cctv';
-    if (show) { a.labelPoint(tmpV); place(tags[id], tmpV.clone()); } else hide(tags[id]);
+    if (show) { a.labelPoint(tmpV); place(tags[id], tmpV.clone(), 0, true); } else hide(tags[id]);
   }
-  for (const p of pins) { if (app.layers.pins && app.mode !== 'cctv') place(p.el, p.v); else hide(p.el); }
+  for (const p of pins) { if (app.layers.pins && app.mode !== 'cctv') place(p.el, p.v, 0, true); else hide(p.el); }
   for (const { b, el } of bubbleEls) {
-    if (app.layers.bubbles && t >= b.t0 && t < b.t1 && app.mode !== 'cctv') { actors[b.id].labelPoint(tmpV); tmpV.y += 0.35; place(el, tmpV.clone(), -26); } else hide(el);
+    if (app.layers.bubbles && t >= b.t0 && t < b.t1 && app.mode !== 'cctv') { actors[b.id].labelPoint(tmpV); place(el, tmpV.clone(), -24, true); } else hide(el);
   }
+  flushLabels();
   if (app.layers.blind && app.mode !== 'cctv') place(zonaEl, world.blindCenter); else hide(zonaEl);
   if (app.layers.light && app.mode !== 'cctv') place(lightEl, V3(1.5, 0.5, 4.5)); else hide(lightEl);
   if (ruler.mid) place(rulerEl, ruler.mid); else hide(rulerEl);
@@ -443,7 +474,13 @@ function frame(now) {
   app.emit('tick', { t });
 
   // — sombras solo cuando algo se movió
-  renderer.shadowMap.needsUpdate = !!app.shadowDirty; app.shadowDirty = false;
+  // (al reproducir se alternan: luna un fotograma, farola el siguiente; el retraso de 1/60 s no se aprecia y cuesta la mitad)
+  if (app.shadowDirty) {
+    const both = !app.playing || !world.lamps[0].spot.castShadow && !(shadowTurn & 1); shadowTurn++;
+    const mo = both || (shadowTurn & 1) === 1, la = both || !mo;
+    world.moon.shadow.autoUpdate = world.lamps[0].spot.shadow.autoUpdate = false; world.moon.shadow.needsUpdate = mo; world.lamps[0].spot.shadow.needsUpdate = la;
+    renderer.shadowMap.needsUpdate = true; app.shadowDirty = false;
+  } else renderer.shadowMap.needsUpdate = false;
   composer.render();
 
   // — calidad adaptativa: si los frames consecutivos tardan demasiado, baja un nivel
@@ -477,6 +514,7 @@ const integrated = /Intel|Mali|Adreno|PowerVR|SwiftShader|llvmpipe/i.test(gpu);
 const rawQ = store.get('qlevel'), savedLevel = rawQ === null ? NaN : +rawQ;
 const startLevel = !app.quality.auto && Number.isFinite(savedLevel) ? savedLevel : (isTouch || integrated ? Math.min(1, Number.isFinite(savedLevel) ? savedLevel : 1) : Math.min(Number.isFinite(savedLevel) ? savedLevel : 2, 2));
 applyQuality(startLevel);
+world.ambulance.g.visible = true; renderer.compile(scene, camera); world.ambulance.g.visible = false; // evita el tirón cuando aparece la ambulancia
 initUI(app);
 app.goPreset('general', 0.01);
 app.setVersion('neutra');
